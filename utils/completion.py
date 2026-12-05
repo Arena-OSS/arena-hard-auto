@@ -251,7 +251,8 @@ def chat_completion_deepseek(messages, max_tokens, api_dict, **kwargs):
     
     req_body = {
         "messages": messages,
-        "model": "deepseek-chat",
+        "model": "deepseek-flash",
+        "thinking": {"type": "disabled"},
         "stream": False,
         "max_tokens": max_tokens,
     }
