@@ -82,6 +82,14 @@ def format_confidence_interval(mean_scores, lower_scores, upper_scores, baseline
         axis=1
     )
     
+    # Rank range allowed by the printed CIs: a model is surely above/below another
+    # only when their intervals do not overlap.
+    lo, up = leaderboard["lower"].values, leaderboard["upper"].values
+    n = len(leaderboard)
+    leaderboard["Rank range"] = [
+        f"{1 + int((lo > up[i]).sum())}-{n - int((up < lo[i]).sum())}" for i in range(n)
+    ]
+
     _leaderboard = leaderboard.rename(
         columns={"model": "Model"}
     ).drop(
@@ -90,7 +98,7 @@ def format_confidence_interval(mean_scores, lower_scores, upper_scores, baseline
     
     if baseline:
         _leaderboard = pd.concat(
-            [_leaderboard, pd.DataFrame({"Model": baseline, "Scores (%)": 50.0, "CI (%)": "(-0.0 / +0.0)"}, index=[0])]
+            [_leaderboard, pd.DataFrame({"Model": baseline, "Scores (%)": 50.0, "CI (%)": "(-0.0 / +0.0)", "Rank range": "-"}, index=[0])]
         )
     
     return _leaderboard.sort_values(by="Scores (%)", ascending=False).reset_index(drop=True)
