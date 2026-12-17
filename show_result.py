@@ -47,6 +47,14 @@ def load_judgments(judge_names, benchmark, weight=3):
         "B<A": [1],
     }
 
+    # The judge's regex can also capture unsupported verdicts such as A>=B.
+    unknown_verdict = _data.games.map(
+        lambda games: games[0]["score"] not in label_to_score or games[1]["score"] not in label_to_score
+    )
+    if unknown_verdict.any():
+        print(f"Skipping {unknown_verdict.sum()} judgments with unknown verdicts")
+        _data = _data[~unknown_verdict].reset_index(drop=True)
+
     _data['scores'] = _data.games.map(
         lambda x: label_to_score[x[1]['score']] + [1 - s for s in label_to_score[x[0]['score']]]
     )
