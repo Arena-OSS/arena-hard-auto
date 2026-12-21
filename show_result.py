@@ -147,11 +147,11 @@ def print_leaderboard_with_style_features(battles, benchmark, category,control_f
     ], dtype=torch.float32)
     
     final_feature_tensor = torch.zeros_like(model_feature_tensor)
+    # Two empty answers have no length advantage over each other.
+    total_length = model_feature_tensor[:, 0] + baseline_feature_tensor[:, 0]
     final_feature_tensor[:, 0] = (
         model_feature_tensor[:, 0] - baseline_feature_tensor[:, 0]
-    ) / (
-        model_feature_tensor[:, 0] + baseline_feature_tensor[:, 0]
-    )
+    ) / total_length.clamp_min(1)
     
     model_md_density = model_feature_tensor[:, 1:] / (model_feature_tensor[:, :1] + 1)
     baseline_md_density = baseline_feature_tensor[:, 1:] / (baseline_feature_tensor[:, :1] + 1)
@@ -167,11 +167,12 @@ def print_leaderboard_with_style_features(battles, benchmark, category,control_f
     
     assert not final_feature_tensor.isnan().any()
     
-    normalized_feature_tensor = (
-        final_feature_tensor - torch.mean(final_feature_tensor, axis=0)
-    ) / torch.std(
-        final_feature_tensor, axis=0
-    )
+    # Keep constant columns at zero so they contribute nothing to the fit.
+    normalized_feature_tensor = torch.zeros_like(final_feature_tensor)
+    varying = (final_feature_tensor != final_feature_tensor[0]).any(dim=0)
+    if varying.any():
+        values = final_feature_tensor[:, varying]
+        normalized_feature_tensor[:, varying] = (values - values.mean(dim=0)) / values.std(dim=0)
     
     assert not normalized_feature_tensor.isnan().any()
     
