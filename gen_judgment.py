@@ -77,6 +77,14 @@ def pairwise_judgment(question, baseline, answer, reference, configs, settings):
     return result
 
 
+def is_complete_judgment(record):
+    # Both answer orders need a score for show_result to count the pair.
+    games = record.get("games")
+    return isinstance(games, list) and len(games) == 2 and all(
+        isinstance(game, dict) and game.get("score") is not None for game in games
+    )
+
+
 def judgment(args):
     answer = args['answer']
     baseline = args['baseline']
@@ -171,7 +179,7 @@ if __name__ == "__main__":
                     print(f"Warning: {model} answer to {question['uid']} cannot be found.")
                     continue
 
-                if model in existing_judgments and uid in existing_judgments[model]:
+                if is_complete_judgment(existing_judgments.get(model, {}).get(uid, {})):
                     count += 1
                     continue
 
