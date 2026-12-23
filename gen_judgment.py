@@ -167,7 +167,7 @@ if __name__ == "__main__":
 
                 kwargs = {}
                 kwargs["question"] = question
-                if model in model_answers and not uid in model_answers[model]:
+                if model not in model_answers or uid not in model_answers[model]:
                     print(f"Warning: {model} answer to {question['uid']} cannot be found.")
                     continue
 
