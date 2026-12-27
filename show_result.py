@@ -1,3 +1,4 @@
+from operator import itemgetter
 import pandas as pd
 import argparse
 import os
@@ -121,6 +122,15 @@ def print_leaderboard(battles, category):
     print(_leaderboard.to_string())
         
 
+def _style_feature_tensor(records):
+    # Length must come first, even when a JSON serializer reorders the keys.
+    fields = itemgetter("token_len", "header_count", "list_count", "bold_count")
+    return torch.tensor([
+        [v if isinstance(v, int) else sum(v.values()) for v in fields(metadata)]
+        for metadata in records
+    ], dtype=torch.float32)
+
+
 def print_leaderboard_with_style_features(battles, benchmark, category,control_features):        
     style_metadata = get_model_style_metadata(benchmark)
     
@@ -136,16 +146,9 @@ def print_leaderboard_with_style_features(battles, benchmark, category,control_f
     # remove model path
     battles['model'] = battles['model'].map(lambda x: x.split('/')[-1])
     
-    model_feature_tensor = torch.tensor([
-        [v if isinstance(v, int) else sum(v.values()) for k, v in metadata.items()]
-        for metadata in model_features
-    ], dtype=torch.float32)
+    model_feature_tensor = _style_feature_tensor(model_features)
+    baseline_feature_tensor = _style_feature_tensor(baseline_features)
 
-    baseline_feature_tensor = torch.tensor([
-        [v if isinstance(v, int) else sum(v.values()) for k, v in metadata.items()]
-        for metadata in baseline_features
-    ], dtype=torch.float32)
-    
     final_feature_tensor = torch.zeros_like(model_feature_tensor)
     final_feature_tensor[:, 0] = (
         model_feature_tensor[:, 0] - baseline_feature_tensor[:, 0]
