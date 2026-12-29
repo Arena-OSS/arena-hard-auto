@@ -20,13 +20,21 @@ from utils.judge_utils import JUDGE_SETTINGS
 
 def get_score(judgment, patterns):
     import re
+
+    # An echoed judge prompt ends with a quoted example, not a decision.
+    judgment = re.sub(r'(?im)^[ \t]*example output:[ \t]*"[^"\r\n]*"\.?[ \t]*\r?$', "", judgment)
+    choices = ["A>>B", "A>B", "A=B", "B>A", "B>>A"]
     for pattern in patterns:
         pattern = re.compile(pattern)
-        
+
         matches = pattern.findall(judgment.upper())
         matches = [m for m in matches if m != ""]
-        
-        if len(set(matches)) > 0:
+
+        # A trailing copy of the complete scale would always award B a win.
+        # Keep the last verdict outside the scale, including explicit revisions.
+        while matches[-len(choices):] == choices:
+            del matches[-len(choices):]
+        if matches:
             return matches[-1].strip("\n")
     return None
 
